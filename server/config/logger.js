@@ -37,8 +37,18 @@ const prodOptions = {
   },
 };
 
+// Vercel / serverless options: JSON logging to stdout (read-only filesystem)
+const vercelOptions = {
+  redact: ["req.headers.authorization", "req.body.password", "req.body.token"],
+  level: "info",
+};
+
 const logger = pino(
-  process.env.NODE_ENV === "production" ? prodOptions : devOptions
+  process.env.VERCEL
+    ? vercelOptions
+    : process.env.NODE_ENV === "production"
+      ? prodOptions
+      : devOptions
 );
 
 export default logger;

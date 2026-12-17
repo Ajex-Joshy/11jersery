@@ -11,6 +11,9 @@ const connectDB = async () => {
     logger.info("connected to monogoDB successfully");
   } catch (err) {
     logger.error(`ERROR: ${err.message}`);
+    if (process.env.VERCEL) {
+      throw err;
+    }
   }
 };
 
