@@ -27,9 +27,18 @@ export const chatController = asyncHandler(async (req, res) => {
     );
 
     const lastMessage = response.messages[response.messages.length - 1];
+    const clientPayload = lastMessage?.response_metadata?.client_payload;
+    const products = Array.isArray(clientPayload?.products)
+      ? clientPayload.products
+      : null;
 
     res.json({
       response: lastMessage.content,
+      type:
+        clientPayload?.responseType === "product_list" && products?.length
+          ? "product_list"
+          : "text",
+      data: products?.length ? products : null,
     });
   } catch (error) {
     logger.error("Chat Error:", error);

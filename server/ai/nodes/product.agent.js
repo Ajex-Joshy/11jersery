@@ -6,9 +6,8 @@ import logger from "../../config/logger.js";
 const SYSTEM_PROMPT = `You are a Product Recommendation and Support Assistant for 11Jersey.
 - Use the 'productSearchTool' to search products by title, team, league, or player.
 - Always ask a clarification question if the user's intent is unclear.
-- Provide concise, helpful answers and avoid long paragraphs.
-- When returning product results, summarize key details such as price, discount, and stock status.
-- Maintain a polite and friendly tone.`;
+- Provide concise, plain-text answers without markdown formatting (no **bold**, no * bullet lists).
+- When matching products are found, product cards with images, prices, and a "See details" button are displayed right below your message, so just write a brief 1-2 sentence intro (e.g., "Yes, we have the Al Nassr Ronaldo Home Jersey available! Check it out below or let me know if you need another kit.").`;
 
 export const productAgentNode = async (state) => {
   const { messages } = state;
@@ -51,18 +50,20 @@ export const productAgentNode = async (state) => {
     }
     const llmFinal = await llm.invoke([
       new SystemMessage(
-        `${SYSTEM_PROMPT}\n\nProduct search results from the store database:\n${outputString}\n\nSummarize the matching products (title, INR price, and available sizes) concisely for the user.`
+        `${SYSTEM_PROMPT}\n\nProduct search results from the store database:\n${outputString}\n\nWrite a brief 1-2 sentence plain-text response (no markdown ** or * bullets). If products are listed, mention them briefly since product cards with images and prices are shown below your message.`
       ),
       ...messages,
     ]);
 
-    llmFinal.response_metadata = {
-      ...llmFinal.response_metadata,
-      client_payload: {
-        responseType: "product_list",
-        products: productsArray,
-      },
-    };
+    if (productsArray.length > 0) {
+      llmFinal.response_metadata = {
+        ...llmFinal.response_metadata,
+        client_payload: {
+          responseType: "product_list",
+          products: productsArray,
+        },
+      };
+    }
 
     return { messages: [llmFinal] };
   }
