@@ -1,4 +1,4 @@
-import { SystemMessage, ToolMessage } from "@langchain/core/messages";
+import { SystemMessage } from "@langchain/core/messages";
 import { llm } from "../config/model.js";
 import { productSearchTool } from "../tools/product-search.tool.js";
 import logger from "../../config/logger.js";
@@ -22,34 +22,38 @@ export const productAgentNode = async (state) => {
   if (response.tool_calls && response.tool_calls.length > 0) {
     const toolCall = response.tool_calls[0];
 
-    const rawToolOutput = await productSearchTool.invoke(toolCall);
+    const rawToolOutput = await productSearchTool.invoke(toolCall.args);
 
     let outputString = "";
     let productsArray = [];
 
     try {
-      if (typeof rawToolOutput === "object") {
-        outputString = JSON.stringify(rawToolOutput);
-        productsArray = rawToolOutput;
+      const content =
+        rawToolOutput && typeof rawToolOutput === "object" && "content" in rawToolOutput
+          ? rawToolOutput.content
+          : rawToolOutput;
+
+      if (typeof content === "string") {
+        outputString = content;
+        try {
+          const parsed = JSON.parse(content);
+          if (Array.isArray(parsed)) productsArray = parsed;
+        } catch {
+          // Non-JSON string message (e.g. "No products found...")
+        }
       } else {
-        outputString = rawToolOutput;
-        productsArray = JSON.parse(rawToolOutput);
+        outputString = JSON.stringify(content);
+        if (Array.isArray(content)) productsArray = content;
       }
     } catch (error) {
       logger.error("Error parsing tool output:", error);
       outputString = String(rawToolOutput);
     }
-    const toolMessage = new ToolMessage({
-      tool_call_id: toolCall.id,
-      content: outputString,
-      name: toolCall.name,
-    });
-
-    const llmFinal = await llmWithTools.invoke([
-      new SystemMessage(SYSTEM_PROMPT),
+    const llmFinal = await llm.invoke([
+      new SystemMessage(
+        `${SYSTEM_PROMPT}\n\nProduct search results from the store database:\n${outputString}\n\nSummarize the matching products (title, INR price, and available sizes) concisely for the user.`
+      ),
       ...messages,
-      response, // The initial thought containing the tool_call
-      toolMessage, // The actual result from the database
     ]);
 
     llmFinal.response_metadata = {
@@ -60,7 +64,7 @@ export const productAgentNode = async (state) => {
       },
     };
 
-    return { messages: [response, toolMessage, llmFinal] };
+    return { messages: [llmFinal] };
   }
 
   return { messages: [response] };
