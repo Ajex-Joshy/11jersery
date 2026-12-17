@@ -1,4 +1,4 @@
-export const S3_URL = "https://11jersey.com-images.s3.eu-north-1.amazonaws.com";
+export const S3_URL = "https://res.cloudinary.com/dwgdzluej/image/upload/images";
 import { Wallet, CreditCard, Banknote } from "lucide-react";
 
 export const indianStates = [

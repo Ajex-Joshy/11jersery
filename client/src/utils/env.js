@@ -19,11 +19,11 @@ const envSchema = z.object({
     .string()
     .min(1, "VITE_FIREBASE_MEASUREMENT_ID is required"),
 
-  VITE_BASE_URL: z.string().min(1, "VITE_BASE_URL is required"),
+  VITE_BASE_URL: z.string().min(1).default("/api/v1"),
   VITE_AXIOS_TIMEOUT: z.string().min(1, "VITE_AXIOS_TIMEOUT is required"),
 
   VITE_RAZORPAY_KEY_ID: z.string().min(1, "VITE_RAZORPAY_KEY_ID is required"),
-  VITE_SOCKET_URL: z.string().min(1, "VITE_SOCKET_URL is required"),
+  VITE_SOCKET_URL: z.string().default("/"),
 });
 
 export const env = envSchema.parse(import.meta.env);
