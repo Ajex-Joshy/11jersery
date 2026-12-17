@@ -20,9 +20,29 @@ import { initializeSocket } from "./socket/socketHandler.js";
 
 const app = express();
 
+const allowedOrigins = [
+  env.FRONTEND_URL,
+  env.FRONTEND_URL_2,
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+].filter(Boolean);
+
+let dbConnectionPromise = null;
+const ensureDBConnection = async (req, res, next) => {
+  try {
+    if (!dbConnectionPromise) {
+      dbConnectionPromise = connectDB();
+    }
+    await dbConnectionPromise;
+    next();
+  } catch (err) {
+    dbConnectionPromise = null;
+    next(err);
+  }
+};
+
 app.use(
   cors({
-    origin: [env.FRONTEND_URL],
+    origin: allowedOrigins,
     methods: ["GET", "POST", "PATCH", "DELETE"],
     credentials: true,
   })
@@ -62,7 +82,7 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: [env.FRONTEND_URL, env.FRONTEND_URL_2],
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
     credentials: true,
     pingTimeout: 60000,
@@ -71,6 +91,10 @@ const io = new Server(server, {
 });
 
 initializeSocket(io);
+
+if (process.env.VERCEL) {
+  app.use(ensureDBConnection);
+}
 
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/", userRoutes);
@@ -94,5 +118,9 @@ const startServer = async () => {
   }
 };
 
-startServer();
-initCronJobs();
+if (!process.env.VERCEL) {
+  startServer();
+  initCronJobs();
+}
+
+export default app;

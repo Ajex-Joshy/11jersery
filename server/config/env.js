@@ -20,8 +20,9 @@ const envFileMap = {
 const envFile = envFileMap[nodeEnv];
 const envPath = path.resolve(__dirname, "..", envFile);
 
-dotenv.config({ path: envPath });
-
+if (process.env.NODE_ENV !== "production") {
+  dotenv.config({ path: envPath });
+}
 // Zod schema
 const envSchema = z.object({
   MONGO_URI: z.string().min(1, "MONGO_URI is required"),
@@ -42,9 +43,7 @@ const envSchema = z.object({
   FRONTEND_URL: z.string().min(1, "FRONTEND_URL is required"),
   FRONTEND_URL_2: z.string().min(1, "FRONTEND_URL_2 is required"),
 
-  DEACTIVATE_USER_CRON_EXP: z
-    .string()
-    .min(1, "DEACTIVATE_USER_CRON_EXP is required"),
+  DEACTIVATE_USER_CRON_EXP: z.string().min(1).default("0 0 * * *"),
 
   JWT_REFRESH_TOKEN_EXPIRE: z
     .string()
@@ -78,7 +77,8 @@ const envSchema = z.object({
 
   CANCEL_INITIALISED_ORDERS_CRON_EXP: z
     .string()
-    .min(1, "CANCEL_INITIALISED_ORDERS_CRON_EXP is required"),
+    .min(1, "CANCEL_INITIALISED_ORDERS_CRON_EXP is required")
+    .default("0 0 * * *"),
 });
 
 export const env = envSchema.parse(process.env);
