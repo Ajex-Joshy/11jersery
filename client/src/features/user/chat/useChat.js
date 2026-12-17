@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from "react";
-import { socket } from "../../../socket/socket.js";
+import { useState, useCallback } from "react";
+import axiosInstance from "../../../api/axiosInstance.js";
 import { getSocketIdentity } from "../../../socket/socketIdentity.js";
 
 export const useChat = (user) => {
@@ -12,35 +12,13 @@ export const useChat = (user) => {
       time: Date.now(),
     },
   ]);
-  const [isConnected, setIsConnected] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
 
-  useEffect(() => {
-    socket.auth = getSocketIdentity(user);
-    socket.connect();
-    setIsConnected(true);
-
-    const handleReceiveMessage = (newMessage) => {
-      setMessages((prev) => [...prev, newMessage]);
-
-      // Stop typing when a response is received
-      setIsTyping(false);
-    };
-
-    socket.on("receive_message", handleReceiveMessage);
-
-    return () => {
-      socket.off("receive_message", handleReceiveMessage);
-      socket.disconnect();
-      setIsConnected(false);
-    };
-  }, [user]);
-
   const sendMessage = useCallback(
-    (text) => {
+    async (text) => {
       if (!text.trim()) return;
 
-      // Set typing to true automatically when user sends a message
+      const { userId } = getSocketIdentity(user);
       setIsTyping(true);
 
       const messageData = {
@@ -51,17 +29,43 @@ export const useChat = (user) => {
       };
       setMessages((prev) => [...prev, messageData]);
 
-      socket.emit("send_message", messageData);
+      try {
+        const { data } = await axiosInstance.post(
+          "/chat",
+          { message: text, sessionId: userId },
+          { timeout: 30000 }
+        );
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            author: "AI_Agent",
+            message:
+              data?.response ||
+              "I'm having a little trouble connecting right now. Please try again.",
+            type: "text",
+            time: new Date().toISOString(),
+          },
+        ]);
+      } catch {
+        setMessages((prev) => [
+          ...prev,
+          {
+            author: "AI_Agent",
+            message:
+              "I'm having a little trouble connecting right now. Please try again.",
+            type: "text",
+            time: new Date().toISOString(),
+          },
+        ]);
+      } finally {
+        setIsTyping(false);
+      }
     },
     [user]
   );
 
-  const sendTyping = useCallback(
-    (isTypingStatus) => {
-      socket.emit(isTypingStatus ? "typing" : "stop_typing", user?._id);
-    },
-    [user?._id]
-  );
+  const sendTyping = useCallback(() => {}, []);
 
-  return { messages, sendMessage, isConnected, isTyping, sendTyping };
+  return { messages, sendMessage, isConnected: true, isTyping, sendTyping };
 };
