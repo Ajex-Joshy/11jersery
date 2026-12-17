@@ -1,4 +1,4 @@
-import { SystemMessage } from "@langchain/core/messages";
+import { AIMessage, SystemMessage } from "@langchain/core/messages";
 import logger from "../../config/logger.js";
 import { llm } from "../config/model.js";
 import z from "zod";
@@ -74,6 +74,7 @@ export const supervisorNode = async (state) => {
     logger.error(`Supervisor Node Error: ${error.message}`);
 
     return {
+      next: "FINISH",
       messages: [
         new AIMessage(
           "I'm having a little trouble connecting right now. Could you ask me about our products again?"

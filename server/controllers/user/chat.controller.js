@@ -3,6 +3,7 @@ import { AppError } from "../../utils/helpers.js";
 import { STATUS_CODES } from "../../utils/constants.js";
 import { getGraph } from "../../ai/graph/graph.js";
 import { HumanMessage } from "@langchain/core/messages";
+import logger from "../../config/logger.js";
 
 export const chatController = asyncHandler(async (req, res) => {
   try {
@@ -14,7 +15,7 @@ export const chatController = asyncHandler(async (req, res) => {
         "session Id is required"
       );
 
-    const graph = getGraph();
+    const graph = await getGraph();
 
     const config = {
       configurable: { thread_id: sessionId },
