@@ -2,6 +2,7 @@ import { tool } from "@langchain/core/tools";
 import logger from "../../config/logger.js";
 import z from "zod";
 import Product from "../../models/product.model.js";
+import { getSignedUrlForKey } from "../../services/admin/service-helpers/s3.service.js";
 
 export const productSearchTool = tool(
   async ({ query }) => {
@@ -33,17 +34,22 @@ export const productSearchTool = tool(
         return "No products found matching that description.";
       }
 
-      const formatted = productDetails.map((p) => ({
-        title: p.title,
-        slug: p.slug,
-        listPriceINR: p.price?.list ? Math.round(p.price.list / 100) : null,
-        salePriceINR: p.price?.sale ? Math.round(p.price.sale / 100) : null,
-        rating: p.rating?.average ?? null,
-        inStockSizes: (p.variants || [])
-          .filter((v) => v.stock > 0)
-          .map((v) => v.size),
-        shortDescription: p.shortDescription,
-      }));
+      const formatted = await Promise.all(
+        productDetails.map(async (p) => ({
+          _id: String(p._id),
+          title: p.title,
+          slug: p.slug,
+          price: p.price,
+          imageUrl: await getSignedUrlForKey(p.imageIds?.[0]),
+          listPriceINR: p.price?.list ? Math.round(p.price.list / 100) : null,
+          salePriceINR: p.price?.sale ? Math.round(p.price.sale / 100) : null,
+          rating: p.rating?.average ?? null,
+          inStockSizes: (p.variants || [])
+            .filter((v) => v.stock > 0)
+            .map((v) => v.size),
+          shortDescription: p.shortDescription,
+        }))
+      );
 
       return JSON.stringify(formatted);
     } catch (err) {

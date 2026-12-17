@@ -33,7 +33,7 @@ export const useChat = (user) => {
         const { data } = await axiosInstance.post(
           "/chat",
           { message: text, sessionId: userId },
-          { timeout: 30000 }
+          { timeout: 45000 }
         );
 
         setMessages((prev) => [
@@ -43,7 +43,8 @@ export const useChat = (user) => {
             message:
               data?.response ||
               "I'm having a little trouble connecting right now. Please try again.",
-            type: "text",
+            type: data?.type || "text",
+            data: data?.data || null,
             time: new Date().toISOString(),
           },
         ]);
